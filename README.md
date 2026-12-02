@@ -43,8 +43,7 @@ uv run --extra local python -m rdirs.local --model mlx-community/Qwen3-32B-8bit 
 
 The blinding key for each pilot folder (unit id -> layer, column, condition) is written outside
 the project, under `~/.local/share/rdirs/keys/`, so investigator agents can't read it.
-`prompts/investigator.md` names the project directory with an absolute path; change it to your
-checkout before launching agents.
+`launch.py` fills `{root}` in `prompts/investigator.md` with this checkout's path.
 
 ```sh
 # 4. pilot folders per layer: 8 units per condition first ("full"), then the remaining 56 ("rest")

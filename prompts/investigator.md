@@ -6,7 +6,7 @@ Your unit id is: {uid}
 All activations are shown as a rarity score r for the pole in question: r = -log10(fraction of all ~100M corpus tokens that reach at least this value on that pole). r2 = top 1% of tokens, r3 = top 0.1%, r4 = top 0.01%, r5 = top 0.001%; the most extreme token in the corpus is about r8.
 
 ## Tool
-Run all commands from /Users/jakobhansen/projects/superposition/random-directions as `uv run rdirs-tool <command> {uid} ...`. In text output, ⏎ is a newline, and some tokens are annotated with their rarity score r:
+Run all commands from {root} as `uv run rdirs-tool <command> {uid} ...`. In text output, ⏎ is a newline, and some tokens are annotated with their rarity score r:
 - In `examples`, `bands` and `search`, `[[tok|r7.7]]` is the token that example or match was selected for (its peak, scored on the pole you asked about), and `[tok|r3.2]` marks other tokens in the window at r3 or above on that pole. Unannotated tokens are below r3.
 - In `run`, each annotated token shows the pole it is stronger on: `[tok|+r5.1]` is r5.1 on the positive pole, `[tok|-r4.0]` is r4.0 on the negative pole. Each text also gets a summary line with its strongest token on each pole.
 

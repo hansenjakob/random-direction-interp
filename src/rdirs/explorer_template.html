@@ -172,9 +172,9 @@ details .notes { margin-top: 6px; max-width: 90ch; overflow-wrap: anywhere; }
 <script type="application/json" id="index">__INDEX__</script>
 <script>
 const INDEX = JSON.parse(document.getElementById('index').textContent);
-const ORDER = ['A_ref', 'A', 'A_gate', 'A_up', 'B_raw', 'B_white', 'B', 'E', 'C', 'D'];
+const ORDER = ['A_ref', 'A', 'A_gate', 'A_up', 'B_raw', 'B_white', 'B', 'C', 'D'];
 const COND = { A: 'Real neuron', A_ref: 'Gallery neuron', A_gate: 'Gate pre-activation', A_up: 'Up pre-activation',
-  E: 'Shuffled-weight neuron', C: 'Random SwiGLU', D: 'Random direction in neuron space', B: 'Random direction',
+  C: 'Random SwiGLU', D: 'Random direction in neuron space', B: 'Random direction',
   B_white: 'Whitened random direction', B_raw: 'Random direction, raw residual' };
 const GROUP = { A: 'g-train', A_ref: 'g-train', A_gate: 'g-train', A_up: 'g-train', B: 'g-resid', B_white: 'g-resid', B_raw: 'g-resid' };
 const CATS = ['top', 'strong', 'medium', 'matched', 'random'];

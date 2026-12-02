@@ -30,7 +30,8 @@ PROMPT = ROOT / "prompts" / "investigator.md"
 
 
 def run_unit(uid: str, pilot: Path, args, env: dict) -> dict:
-    prompt = PROMPT.read_text().replace("{uid}", uid).replace("{model_name}", args.model_name)
+    prompt = (PROMPT.read_text().replace("{uid}", uid).replace("{model_name}", args.model_name)
+              .replace("{root}", str(ROOT)))
     cmd = ["claude", "-p", "--bare", "--model", args.model, "--effort", args.effort,
            "--tools", "Bash", "--allowedTools", "Bash(uv run rdirs-tool:*)",
            "--permission-mode", "dontAsk", "--output-format", "json",

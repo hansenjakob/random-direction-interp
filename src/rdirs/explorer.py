@@ -32,6 +32,7 @@ N_TOP, BEFORE, AFTER, SHARD = 10, 24, 8, 24
 JUDGES = ("_p_tok", "_p_span")
 JTAG, WTAG = "_hapi", "_hapi"
 LINKED = ("A", "A_gate", "A_up")  # a neuron, its gate and its value pre-activation share a neuron index
+EXCLUDE = {"E"}  # conditions run but left out of the writeup, so not shown
 
 
 def _r1(x):
@@ -136,11 +137,15 @@ def _unit_detail(args):
 def build(pilots: list[Path], out: Path, workers: int):
     out.mkdir(parents=True, exist_ok=True)
     (out / "data").mkdir(exist_ok=True)
+    for f in (out / "data").glob("s*.txt"):  # stale shards from a larger earlier build
+        f.unlink()
     index, jobs, extra = [], [], {}
     for pilot in pilots:
         key = json.loads(key_path(pilot).read_text())
         judge, writer = _pilot_tables(pilot)
         for n, uid in enumerate(sorted(key)):
+            if key[uid]["cond"] in EXCLUDE:
+                continue
             res_f = pilot / "results" / f"{uid}.json"
             res = json.loads(res_f.read_text()) if res_f.exists() else {}
             uid_full = f"{pilot.name}:{uid}"

@@ -4,7 +4,7 @@ Templates for the subagents in the explanation pipeline. Placeholders in `{brace
 
 | File | Role | Placeholders | Used with |
 |---|---|---|---|
-| `investigator.md` | Explains one unit (both poles) through `rdirs-tool` | `{uid}` | Haiku rounds 2–3 (Opus/Sonnet/Haiku round 1 used the same text, except `submit` took `--chat`, there was no command cap, and the expected count was 20–50) |
+| `investigator.md` | Explains one unit (both poles) through `rdirs-tool` | `{uid}`, `{model_name}`, `{root}` | Haiku rounds 2–3 (Opus/Sonnet/Haiku round 1 used the same text, except `submit` took `--chat`, there was no command cap, and the expected count was 20–50) |
 | `judge.md` | Rates held-out tokens 0–3 from an explanation; scored as AUC by `rdirs.scoring score-judge` | `{task_file}`, `{first}`, `{last}`, `{n_tasks}`, `{out_file}` | Tasks split in two halves (j00–j09, j10–j19) per agent |
 | `writer.md` | Writes blind-max, example and near-miss texts from an explanation; scored by `score-writer` | `{task_file}`, `{n_tasks}`, `{out_file}` | Dropped for Haiku repeats (did not separate conditions) |
 
