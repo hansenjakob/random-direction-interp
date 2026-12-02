@@ -1,7 +1,7 @@
 [project]
 name = "rdirs"
 version = "0.1.0"
-description = "Add your description here"
+description = "How interpretable are random directions in Qwen3-32B, compared with its MLP neurons?"
 authors = [
     { name = "Jakob Hansen", email = "jakob@jakobhansen.org" }
 ]

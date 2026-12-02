@@ -1,7 +1,7 @@
 # random-directions
 
 How interpretable are random directions and random SwiGLU units, compared with real
-neurons? The writeup is `writeup.md`; figures and tables are in `figures/`.
+neurons? Figures and tables for the writeup are in `figures/`.
 
 ## Design
 
@@ -51,7 +51,7 @@ writes a maximizing text, examples and near misses from the explanation alone.
 - `src/rdirs/collect.py`: forward passes, fp16 unit traces, streaming stats for all neurons
 - `src/rdirs/sparse.py`: past the dense prefix, tail activations (beyond 1%/99% quantiles) plus a random 1% of token rows; readers `load_tail`, `load_sample`
 - `src/rdirs/diagnostics.py`: cheap per-unit stats (kurtosis, top-k token diversity, norm and PC effects)
-- `reference/goodfire_neuron_gallery.json`: Goodfire's 1,000 explained neurons
+- `reference/goodfire_neuron_gallery.json`: ids of the 1,000 neurons in Goodfire's gallery (see `reference/README.md`)
 - `data/`, `runs/`: outputs (git-ignored)
 
 ## Commands
