@@ -1,7 +1,47 @@
 # random-directions
 
 How interpretable are random directions and random SwiGLU units, compared with real
-neurons? See `PLAN.md` for the design.
+neurons? The writeup is `writeup.md`; figures and tables are in `figures/`.
+
+## Design
+
+**Model and layers.** Qwen3-32B, layers 28, 41 and 55: the quartiles of the layers of
+Goodfire's dense gallery neurons. Only blocks 0–55 are run.
+
+**Units** (`src/rdirs/units.py`), with `h` the residual stream before the MLP,
+`x = RMSNorm(h) * gamma` the MLP input and `n = silu(W_g x) * (W_u x)` the neurons.
+64 units per condition per layer, both poles of each:
+
+| id | unit |
+|----|------|
+| A       | real neuron `n_i`, sampled uniformly |
+| A_gate  | gate pre-activation `w_g,i · x` of the same neuron |
+| A_up    | value (up) pre-activation `w_u,i · x` of the same neuron |
+| A_ref   | Goodfire gallery neurons at the layer (14 / 6 / 20) |
+| B       | random unit direction `u · x` on the MLP input |
+| B_white | random direction in whitened `x` space |
+| B_raw   | the same `u` as B, on the raw residual `h` |
+| C       | random SwiGLU `silu(g · x) * (v · x)`, pre-activations scaled to the real median std |
+| D       | random unit direction in neuron space, `r · n` |
+| E       | real gate/value rows with entries permuted (run, but not in the writeup or explorer) |
+
+**Corpus** (`src/rdirs/corpus.py`), fixed rules with no content filtering: 50M tokens each of
+`HuggingFaceFW/fineweb_100BT-shuffled` (first documents in published order) and
+`allenai/WildChat-1M` (conversations in `conversation_hash` order, Qwen3 chat template), at
+pinned revisions recorded in each manifest. One window per document, its first 1,024 tokens.
+Every fifth document is held out for evaluation. Positions 0–3 of each window (the attention
+sink and the high-norm tokens after it) are excluded from all statistics but kept as context.
+
+**Activations** (`src/rdirs/collect.py`, `src/rdirs/sparse.py`). Every unit's activation at every
+position for the first 5M tokens per source. Past that, only activations beyond each unit's
+1st / 99th percentile (thresholds from the dense prefix), plus the top and bottom 64 windows per
+unit over the whole corpus. Activations are reported as rarity, `r = -log10(p)` for the share
+`p` of corpus tokens at least as extreme on that pole.
+
+**Agents.** Investigators (Claude Haiku, headless) see only an opaque unit id and the
+`rdirs-tool` commands; the tool enforces required steps per pole and a 40-command cap. Judges
+rate held-out tokens and spans 0–3 from the explanation alone (scored as AUC), and a blind writer
+writes a maximizing text, examples and near misses from the explanation alone.
 
 ## Layout
 
