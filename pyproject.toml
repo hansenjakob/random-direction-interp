@@ -1,0 +1,43 @@
+[project]
+name = "rdirs"
+version = "0.1.0"
+description = "Add your description here"
+authors = [
+    { name = "Jakob Hansen", email = "jakob@jakobhansen.org" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "accelerate>=1.15.0",
+    "datasets>=5.1.0",
+    "huggingface-hub>=2.3.0",
+    "numpy>=2.5.4",
+    "pyarrow>=26.0.0",
+    "torch>=2.14.1",
+    "tqdm>=4.70.1",
+    "transformers>=4.51",
+]
+
+[project.optional-dependencies]
+local = [
+    "mlx>=0.32.4",
+    "mlx-lm>=0.32.2",
+]
+api = [
+    "anthropic>=2.3.0",
+    "python-dotenv>=1.2.4",
+]
+figures = [
+    "matplotlib>=3.11.2",
+]
+
+[project.scripts]
+rdirs-tool = "rdirs.tool:main"
+
+[build-system]
+requires = ["uv_build>=0.13.5,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]

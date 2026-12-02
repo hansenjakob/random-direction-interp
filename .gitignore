@@ -1,0 +1,32 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Experiment data (large)
+data/
+runs/
+.rdirs-pilot
+
+# Secrets (.env is a 1Password-injected pipe)
+.env
+.env.*
+
+# Local editor / OS / tool state
+.DS_Store
+.vscode/
+.pytest_cache/
+
+# Static explorer export (published separately)
+site/
+
+# Scratch copies of the writeup
+writeup.diff
+writeup.diff.md
+writeup.updated.md

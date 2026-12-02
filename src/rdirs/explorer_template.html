@@ -1,0 +1,425 @@
+<title>Random Directions Unit Explorer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky filter bar; filtered unit list on the left, the chosen unit's two poles on the right. */
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --fg: #1b2230; --muted: #5d6676; --line: #dfe3ea;
+  --pos: #e0601b; --neg: #2f63d6; --chip: #eef1f6; --good: #2b8a57; --bad: #b4452f;
+  --font-ui: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-text: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151b; --panel: #1a1f28; --fg: #e3e7ee; --muted: #98a1b0; --line: #2b3240;
+  --pos: #ff8a3d; --neg: #6b9bff; --chip: #232a36; --good: #4cc282; --bad: #ef7a62; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12151b; --panel: #1a1f28; --fg: #e3e7ee; --muted: #98a1b0; --line: #2b3240;
+  --pos: #ff8a3d; --neg: #6b9bff; --chip: #232a36; --good: #4cc282; --bad: #ef7a62; color-scheme: dark }
+
+html, body { background: var(--bg); color: var(--fg); }
+body { font-family: var(--font-ui); font-size: 14px; line-height: 1.45; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+  padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.bar h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: .01em; }
+.bar .sub { color: var(--muted); font-size: 12px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-left: auto; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.seg button { font: inherit; font-size: 12.5px; background: transparent; color: var(--fg); border: 0; padding: 5px 9px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+select, input[type="search"] { font: inherit; font-size: 12.5px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; }
+input[type="search"] { width: 190px; max-width: 100%; }
+.toggle { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; cursor: pointer; user-select: none; }
+.toggle input { accent-color: var(--fg); }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--neg); outline-offset: 2px; }
+
+.wrap { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px;
+  padding-block: 16px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.side { position: sticky; top: 112px; align-self: start; display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 130px); min-width: 0; }
+.stats { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
+.stats b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+#list { overflow-y: auto; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--line); padding-top: 6px; }
+#list a { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; text-decoration: none; color: var(--fg); padding: 6px 8px; border-radius: 7px; border: 1px solid transparent; }
+#list a:hover { background: var(--chip); }
+#list a[aria-current="true"] { background: var(--panel); border-color: var(--line); }
+#list .uid { font-family: var(--font-mono); font-size: 12.5px; }
+#list .aucs { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+#list .meta { grid-column: 1 / -1; font-size: 11.5px; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+#list .more { font: inherit; font-size: 12px; color: var(--fg); background: var(--chip); border: 0; border-radius: 7px; padding: 6px; cursor: pointer; margin-top: 4px; }
+.cond { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--chip); white-space: nowrap; }
+.cond.g-train { background: color-mix(in oklab, var(--good) 20%, var(--chip)); }
+.cond.g-resid { background: color-mix(in oklab, var(--neg) 18%, var(--chip)); }
+
+main { min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+.unithead { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; }
+.unithead h2 { margin: 0; font-family: var(--font-mono); font-size: 22px; font-weight: 500; }
+.unithead .facts { color: var(--muted); font-size: 12.5px; }
+.nav-btns { margin-left: auto; display: flex; gap: 6px; }
+.nav-btns button { font: inherit; font-size: 12px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 4px 10px; cursor: pointer; }
+.loading { color: var(--muted); font-size: 13px; }
+
+.pole { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pole > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.pole > header h3 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; display: flex; gap: 8px; align-items: center; }
+.swatch { width: 10px; height: 10px; border-radius: 2px; }
+.metrics { display: flex; flex-wrap: wrap; gap: 6px 14px; font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.metrics b { color: var(--fg); font-weight: 500; }
+.lab-chip { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 99px; background: var(--chip); white-space: nowrap; }
+.lab-chip.one { background: color-mix(in oklab, var(--neg) 24%, var(--chip)); }
+.expl { font-family: var(--font-text); font-size: 15.5px; line-height: 1.55; max-width: 80ch; }
+.section-title { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin: 4px 0 0; font-weight: 600; }
+.tests { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 13.5px; max-width: 95ch; }
+.tests .k { font-family: var(--font-mono); font-size: 12px; color: var(--muted); white-space: nowrap; padding-top: 2px; font-variant-numeric: tabular-nums; }
+.tests .v { font-family: var(--font-text); font-size: 14.5px; min-width: 0; overflow-wrap: anywhere; }
+.rpill { font-family: var(--font-mono); font-size: 11.5px; padding: 0 5px; border-radius: 4px; font-variant-numeric: tabular-nums; }
+details { font-size: 13px; }
+details summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
+details .notes { margin-top: 6px; max-width: 90ch; overflow-wrap: anywhere; }
+
+.jwrap { overflow-x: auto; }
+.jtable { width: 100%; border-collapse: collapse; font-size: 13px; }
+.jtable th { text-align: left; font-weight: 600; font-size: 11px; color: var(--muted); letter-spacing: .03em; padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.jtable td { padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.jtable td.jt { font-family: var(--font-text); font-size: 14px; line-height: 1.55; min-width: 280px; overflow-wrap: anywhere; }
+.jtable td.num { font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
+.mk { font-weight: 600; outline: 1.5px solid currentColor; border-radius: 2px; }
+.cat { font-size: 11px; padding: 1px 6px; border-radius: 99px; white-space: nowrap; }
+.cat.top { background: color-mix(in oklab, var(--pos) 65%, transparent); }
+.cat.strong { background: color-mix(in oklab, var(--pos) 42%, transparent); }
+.cat.medium { background: color-mix(in oklab, var(--pos) 20%, transparent); }
+.cat.matched { background: color-mix(in oklab, var(--neg) 22%, transparent); }
+.cat.random { background: var(--chip); }
+.rt { display: inline-block; min-width: 1.6em; border-radius: 3px; }
+
+.ex { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+.ex:first-child { border-top: 0; }
+.ex .lbl { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); display: flex; flex-direction: column; gap: 1px; padding-top: 2px; font-variant-numeric: tabular-nums; }
+.ex .lbl b { color: var(--fg); font-weight: 500; font-size: 12.5px; }
+.linked { margin-top: 3px; }
+.linked summary { font-family: var(--font-mono); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.linked summary b { color: var(--fg); font-weight: 500; }
+.linked .lrow { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; margin-top: 4px; }
+.linked .lrow > span:first-child { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); padding-top: 3px; }
+.linked .txt { font-size: 14px; }
+.sibs { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+.sibs a, .sibs b { padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); text-decoration: none; color: var(--fg); }
+.sibs b { font-weight: 500; background: var(--chip); }
+.txt { font-family: var(--font-text); font-size: 15px; line-height: 1.75; overflow-wrap: anywhere; min-width: 0; }
+.t { border-radius: 2px; white-space: pre-wrap; }
+.t.peak { outline: 1.5px solid currentColor; font-weight: 600; }
+.nl { color: var(--muted); font-family: var(--font-mono); font-size: 11px; }
+.ell { color: var(--muted); }
+.legend { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); font-family: var(--font-mono); }
+.ramp { width: 100px; height: 10px; border-radius: 3px; background: linear-gradient(90deg, color-mix(in oklab, var(--pos) 8%, transparent), var(--pos)); }
+
+@media (max-width: 820px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; max-height: none; }
+  #list { max-height: 260px; }
+  .controls { margin-left: 0; }
+  .ex { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .ex .lbl { flex-direction: row; gap: 8px; }
+  .tests { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="bar">
+  <div>
+    <h1>Unit Explorer</h1>
+    <div class="sub" id="sub"></div>
+  </div>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Layer">
+      <button data-layer="all" aria-pressed="true">All layers</button>
+      <button data-layer="28" aria-pressed="false">L28</button>
+      <button data-layer="41" aria-pressed="false">L41</button>
+      <button data-layer="55" aria-pressed="false">L55</button>
+    </div>
+    <select id="f-cond" aria-label="Condition"></select>
+    <select id="f-label" aria-label="Investigator label">
+      <option value="">Any label</option>
+      <option value="one job">Either pole: one job</option>
+      <option value="multiple related">Either pole: multiple related</option>
+      <option value="multiple unrelated">Either pole: multiple unrelated</option>
+      <option value="no clear pattern">Either pole: no clear pattern</option>
+    </select>
+    <select id="f-sort" aria-label="Sort">
+      <option value="default">Sort: layer, condition</option>
+      <option value="auc-desc">Token AUC, high first</option>
+      <option value="auc-asc">Token AUC, low first</option>
+      <option value="bm-desc">Blind max, high first</option>
+      <option value="gap-desc">AUC gap between poles</option>
+    </select>
+    <input type="search" id="f-q" placeholder="Search explanations" aria-label="Search explanations">
+    <label class="toggle"><input type="checkbox" id="f-blind"> Hide conditions</label>
+  </div>
+</div>
+
+<div class="wrap">
+  <aside class="side">
+    <div class="stats" id="stats"></div>
+    <div id="list" role="list" aria-label="Units"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<script type="application/json" id="index">__INDEX__</script>
+<script>
+const INDEX = JSON.parse(document.getElementById('index').textContent);
+const ORDER = ['A_ref', 'A', 'A_gate', 'A_up', 'B_raw', 'B_white', 'B', 'E', 'C', 'D'];
+const COND = { A: 'Real neuron', A_ref: 'Gallery neuron', A_gate: 'Gate pre-activation', A_up: 'Up pre-activation',
+  E: 'Shuffled-weight neuron', C: 'Random SwiGLU', D: 'Random direction in neuron space', B: 'Random direction',
+  B_white: 'Whitened random direction', B_raw: 'Random direction, raw residual' };
+const GROUP = { A: 'g-train', A_ref: 'g-train', A_gate: 'g-train', A_up: 'g-train', B: 'g-resid', B_white: 'g-resid', B_raw: 'g-resid' };
+const CATS = ['top', 'strong', 'medium', 'matched', 'random'];
+const CAT_NAME = { top: 'top', strong: 'r4+', medium: 'r3–4', matched: 'same token, low', random: 'random, low' };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('explorer:' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('explorer:' + k, JSON.stringify(v)); } catch {} },
+};
+const units = INDEX.units;
+const hashOf = id => id.replace(/[_:]/g, '-');
+const byHash = Object.fromEntries(units.map(u => [hashOf(u.id), u]));
+const state = { layer: store.get('layer', 'all'), cond: store.get('cond', ''), label: store.get('label', ''),
+  sort: store.get('sort', 'default'), q: '', blind: store.get('blind', false), cur: null, shown: 300 };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fR = x => x === null || x === undefined ? '–' : 'r' + x.toFixed(1);
+const fA = x => x === null || x === undefined ? '–' : x.toFixed(2);
+const mean = v => { v = v.filter(x => x !== null && x !== undefined); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+const uAuc = u => mean([u.p.pos.tok, u.p.neg.tok]);
+const uBm = u => mean([u.p.pos.bm, u.p.neg.bm]);
+
+document.getElementById('sub').textContent =
+  `${INDEX.model} · ${units.length.toLocaleString()} units, ${(2 * units.length).toLocaleString()} poles · Haiku investigators, judge and writer`;
+
+// ---------- filters
+const fc = document.getElementById('f-cond');
+fc.innerHTML = '<option value="">All conditions</option>' + ORDER.map(c => `<option value="${c}">${COND[c]}</option>`).join('');
+function syncControls() {
+  document.querySelectorAll('[data-layer]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layer === state.layer)));
+  fc.value = state.cond; fc.hidden = state.blind;
+  document.getElementById('f-label').value = state.label;
+  document.getElementById('f-sort').value = state.sort;
+  document.getElementById('f-blind').checked = state.blind;
+}
+function filtered() {
+  const q = state.q.trim().toLowerCase();
+  let v = units.filter(u => (state.layer === 'all' || String(u.layer) === state.layer)
+    && (state.blind || !state.cond || u.cond === state.cond)
+    && (!state.label || u.p.pos.label === state.label || u.p.neg.label === state.label)
+    && (!q || (u.p.pos.expl || '').toLowerCase().includes(q) || (u.p.neg.expl || '').toLowerCase().includes(q) || u.uid.includes(q)));
+  const key = { 'auc-desc': u => -(uAuc(u) ?? 0), 'auc-asc': u => uAuc(u) ?? 1, 'bm-desc': u => -(uBm(u) ?? 0),
+    'gap-desc': u => -Math.abs((u.p.pos.tok ?? .5) - (u.p.neg.tok ?? .5)) }[state.sort];
+  if (key) v = [...v].sort((a, b) => key(a) - key(b));
+  else if (state.blind) v = [...v].sort((a, b) => a.layer - b.layer || a.uid.localeCompare(b.uid));
+  else v = [...v].sort((a, b) => a.layer - b.layer || ORDER.indexOf(a.cond) - ORDER.indexOf(b.cond) || a.uid.localeCompare(b.uid));
+  return v;
+}
+function condChip(u) { return state.blind ? '' : `<span class="cond ${GROUP[u.cond] || ''}">${esc(COND[u.cond])}</span>`; }
+function renderList() {
+  const v = filtered();
+  state.list = v;
+  const poles = v.flatMap(u => [u.p.pos, u.p.neg]);
+  const one = poles.filter(p => p.label === 'one job').length;
+  document.getElementById('stats').innerHTML =
+    `<span><b>${v.length.toLocaleString()}</b> units shown</span>
+     <span>mean token AUC <b>${fA(mean(poles.map(p => p.tok)))}</b> · span <b>${fA(mean(poles.map(p => p.span)))}</b></span>
+     <span>blind max <b>${fR(mean(poles.map(p => p.bm)))}</b> · one job <b>${poles.length ? Math.round(100 * one / poles.length) : 0}%</b> of poles</span>`;
+  const rows = v.slice(0, state.shown).map(u => {
+    const cur = state.cur && state.cur.id === u.id;
+    return `<a role="listitem" href="#${hashOf(u.id)}" aria-current="${cur}"><span class="uid">L${u.layer} · ${u.uid}</span>
+      <span class="aucs" title="token AUC, positive / negative pole">${fA(u.p.pos.tok)} / ${fA(u.p.neg.tok)}</span>
+      <span class="meta">${condChip(u)}<span>${esc(short(u.p.pos.label))} / ${esc(short(u.p.neg.label))}</span></span></a>`;
+  });
+  if (v.length > state.shown) rows.push(`<button class="more" id="more">Show ${Math.min(300, v.length - state.shown)} more of ${v.length - state.shown}</button>`);
+  if (!v.length) rows.push('<span class="stats">No units match these filters.</span>');
+  document.getElementById('list').innerHTML = rows.join('');
+  const m = document.getElementById('more');
+  if (m) m.addEventListener('click', () => { state.shown += 300; renderList(); });
+}
+const short = l => ({ 'one job': 'one job', 'multiple related': 'related', 'multiple unrelated': 'unrelated', 'no clear pattern': 'no pattern' }[l] || '–');
+
+// ---------- shards
+const shards = {};
+async function loadShard(n) {
+  if (!shards[n]) shards[n] = (async () => {
+    // shards are gzip compressed JSON, base64 encoded as text
+    const res = await fetch(`data/s${String(n).padStart(3, '0')}.txt`);
+    if (!res.ok) throw new Error(`could not load unit data (HTTP ${res.status})`);
+    const b64 = (await res.text()).trim();
+    const bin = atob(b64), buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return JSON.parse(await new Response(stream).text());
+  })().catch(e => { delete shards[n]; throw e; });
+  return shards[n];
+}
+
+// ---------- rendering a unit
+function shade(r, pole) {
+  if (r === null || r === undefined || r < 2) return '';
+  const f = Math.min(1, Math.max(0, (r - 2) / 6));
+  return `background: color-mix(in oklab, var(--${pole}) ${Math.round(8 + 72 * Math.pow(f, 1.1))}%, transparent);`;
+}
+function rPill(r, pole) { return `<span class="rpill" style="${shade(r, pole) || 'background: var(--chip)'}">${fR(r)}</span>`; }
+function snippet(sn, pole) {
+  let h = sn.cut_left ? '<span class="ell">… </span>' : '';
+  sn.toks.forEach((t, i) => {
+    const r = sn.r[i];
+    const body = t.split('\n').map(esc).join('<span class="nl">⏎</span><br>');
+    h += `<span class="t${i === sn.peak ? ' peak' : ''}" style="${shade(r, pole)}"${r === null ? '' : ` title="r${r.toFixed(1)}"`}>${body}</span>`;
+  });
+  return h + (sn.cut_right ? '<span class="ell"> …</span>' : '');
+}
+const LINK_NAME = { A: 'neuron', A_gate: 'gate', A_up: 'value' };
+const fS = r => r === null || r === undefined ? 'low' : (r < 0 ? '−' : '+') + 'r' + Math.abs(r).toFixed(1);  // null: below the stored tails (about r2)
+function signedSnippet(sn, rs) {  // same tokens, shaded by another unit's signed rarity
+  let h = sn.cut_left ? '<span class="ell">… </span>' : '';
+  sn.toks.forEach((t, i) => {
+    const r = rs[i];
+    const body = t.split('\n').map(esc).join('<span class="nl">⏎</span><br>');
+    const st = r === null ? '' : shade(Math.abs(r), r < 0 ? 'neg' : 'pos');
+    h += `<span class="t${i === sn.peak ? ' peak' : ''}" style="${st}" title="${r === null ? 'low: not in the stored tails (below about r2 on either pole)' : fS(r)}">${body}</span>`;
+  });
+  return h + (sn.cut_right ? '<span class="ell"> …</span>' : '');
+}
+function linkedBlock(sn) {
+  if (!sn.sib || state.blind) return '';
+  const cs = Object.keys(sn.sib).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+  const sum = cs.map(c => `${LINK_NAME[c]} <b>${fS(sn.sib[c][sn.peak])}</b>`).join(' · ');
+  const rows = cs.map(c => `<div class="lrow"><span>${LINK_NAME[c]}</span><div class="txt">${signedSnippet(sn, sn.sib[c])}</div></div>`).join('');
+  return `<details class="linked"><summary>same neuron at this token: ${sum}</summary>${rows}</details>`;
+}
+function exRow(sn, pole, k) {
+  return `<div class="ex"><div class="lbl"><b>r${sn.rpeak.toFixed(1)}</b><span>${k !== null ? '#' + (k + 1) + ' · ' : ''}${sn.src}</span></div>
+    <div class="txt">${snippet(sn, pole)}${linkedBlock(sn)}</div></div>`;
+}
+function sibBar(u) {
+  if (!u.sib || state.blind) return '';
+  const all = { ...u.sib, [u.cond]: u.id };
+  const cs = Object.keys(all).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+  return `<div class="sibs">Same neuron:${cs.map(c => c === u.cond ? `<b>${LINK_NAME[c]}</b>` : `<a href="#${hashOf(all[c])}">${LINK_NAME[c]}</a>`).join('')}
+    <span>· examples show the others' rarity at the same tokens (+ positive pole, − negative pole)</span></div>`;
+}
+function marked(t) {
+  const i = t.indexOf('[['), j = t.indexOf(']]', i + 2);
+  if (i < 0 || j < 0) return esc(t);
+  return esc(t.slice(0, i)) + `<span class="mk">${esc(t.slice(i + 2, j))}</span>` + esc(t.slice(j + 2));
+}
+function ratingCell(v, pole) {
+  if (v === null || v === undefined) return '<td class="num">–</td>';
+  return `<td class="num"><span class="rt" style="background: color-mix(in oklab, var(--${pole}) ${[0, 18, 40, 65][v]}%, transparent)">${v}</span></td>`;
+}
+function judgeBlock(items, pole, view) {
+  if (!items || !items.length) return '<div class="loading">No judge items.</div>';
+  const k = view === 'span' ? 'span' : 'tok';
+  const rows = items.filter(it => it[k]).sort((a, b) => CATS.indexOf(a[k][0]) - CATS.indexOf(b[k][0]) || (b[k][1] ?? 0) - (a[k][1] ?? 0));
+  let h = `<div class="jwrap"><table class="jtable"><thead><tr><th>band</th><th>true r</th><th>${k === 'tok' ? 'excerpt (judged token outlined)' : 'excerpt (judged span outlined)'}</th><th>token judge</th><th>span judge</th></tr></thead><tbody>`;
+  for (const it of rows) {
+    const [cat, r, , text] = it[k];
+    h += `<tr><td><span class="cat ${cat}">${esc(CAT_NAME[cat] || cat)}</span></td><td class="num">${fR(r)}</td><td class="jt">${marked(text)}</td>`
+      + ratingCell(it.tok?.[2], pole) + ratingCell(it.span?.[2], pole) + '</tr>';
+  }
+  return h + '</tbody></table></div>';
+}
+function writerBlock(w, pole) {
+  if (!w) return '<div class="loading">The writer skipped this pole.</div>';
+  const row = (k, t) => `<span class="k">${k} ${rPill(t.r, pole)}</span><span class="v">${esc(t.text)}</span>`;
+  return `<div class="tests">${w.blind_max.map(t => row('blind max', t)).join('')}
+    ${w.examples.map((t, i) => row('example ' + (i + 1), t)).join('')}
+    ${w.near_misses.map((t, i) => row('near miss ' + (i + 1), t)).join('')}</div>`;
+}
+const judgeView = {};
+function poleBlock(u, d, pole) {
+  const p = u.p[pole], x = d[pole];
+  const view = judgeView[u.id + pole] || 'tok';
+  let h = `<section class="pole" id="pole-${pole}"><header><h3><span class="swatch" style="background: var(--${pole})"></span>${pole === 'pos' ? 'Positive' : 'Negative'} pole</h3>
+    <span class="lab-chip${p.label === 'one job' ? ' one' : ''}">${esc(p.label || 'not submitted')}</span>
+    <span class="metrics"><span>token AUC <b>${fA(p.tok)}</b></span><span>span AUC <b>${fA(p.span)}</b></span><span>blind max <b>${fR(p.bm)}</b></span></span></header>
+    <div class="expl">${esc(p.expl || 'No explanation submitted.')}</div>
+    <div class="section-title">Investigator's own tests${x.n_cmd ? ` · ${x.n_cmd} commands` : ''}</div>
+    <div class="tests"><span class="k">best ${rPill(p.best, pole)}</span><span class="v">${esc(x.best_text)}</span>
+      <span class="k">near miss ${rPill(p.near, pole)}</span><span class="v">${esc(x.near_text)}</span></div>
+    ${x.notes ? `<details><summary>Investigator notes</summary><div class="notes">${esc(x.notes)}</div></details>` : ''}
+    <div class="section-title">Blind writer (texts written from the explanation alone, measured rarity)</div>
+    ${writerBlock(x.writer, pole)}
+    <div class="section-title">Judge items (54 held-out excerpts; ratings 0–3)</div>
+    <div><div class="seg" role="group" aria-label="Excerpt view"><button data-jv="tok" data-pole="${pole}" aria-pressed="${view === 'tok'}">Token excerpts</button><button data-jv="span" data-pole="${pole}" aria-pressed="${view === 'span'}">Span excerpts</button></div></div>
+    ${judgeBlock(x.judge, pole, view)}
+    <div class="section-title">Top ${x.top.length} corpus examples</div><div>${x.top.map((sn, k) => exRow(sn, pole, k)).join('')}</div>`;
+  for (const b of x.bands) {
+    h += `<div class="section-title">Random tokens at r${b.lo}–${b.hi}</div><div>`
+      + (b.items.length ? b.items.map(sn => exRow(sn, pole, null)).join('') : '<div class="loading">No tokens in this band.</div>') + '</div>';
+  }
+  return h + '</section>';
+}
+let renderToken = 0;
+async function renderMain() {
+  const u = state.cur, main = document.getElementById('main');
+  if (!u) { main.innerHTML = '<div class="loading">Pick a unit from the list.</div>'; return; }
+  const token = ++renderToken;
+  const head = `<div class="unithead"><h2>${u.uid}</h2><span class="facts">layer ${u.layer}${state.blind ? '' : ' · ' + esc(COND[u.cond])} · ${u.set === 'full' ? 'first run' : 'second run'}</span>
+    <span class="legend" aria-hidden="true"><span>r2</span><span class="ramp"></span><span>r8</span></span>
+    <span class="nav-btns"><button id="prev" title="Previous unit (k)">← Prev</button><button id="next" title="Next unit (j)">Next →</button></span></div>`;
+  main.innerHTML = head + '<div class="loading">Loading unit data…</div>';
+  wireNav();
+  let d;
+  try { d = (await loadShard(u.shard))[u.id]; }
+  catch (e) { if (token === renderToken) main.innerHTML = head + `<div class="loading">${esc(e.message)}. Reload the page to try again.</div>`; wireNav(); return; }
+  if (token !== renderToken) return;
+  main.innerHTML = head + `<div class="facts" style="color: var(--muted); font-size: 12.5px">positive on ${(100 * d.frac_pos.web).toFixed(0)}% of web tokens and ${(100 * d.frac_pos.chat).toFixed(0)}% of chat tokens. Shading is rarity r on that pole (r3 = top 0.1% of corpus tokens, r5 = top 0.001%).</div>`
+    + sibBar(u) + poleBlock(u, d, 'pos') + poleBlock(u, d, 'neg');
+  wireNav();
+  renderMainWire(u, d);
+}
+function renderMainWire(u, d) {  // re-attach excerpt toggles after one pole is redrawn
+  document.querySelectorAll('[data-jv]').forEach(b => b.onclick = () => {
+    judgeView[u.id + b.dataset.pole] = b.dataset.jv;
+    document.getElementById('pole-' + b.dataset.pole).outerHTML = poleBlock(u, d, b.dataset.pole);
+    renderMainWire(u, d);
+  });
+}
+function step(k) {
+  const v = state.list || [];
+  const i = v.findIndex(x => x.id === state.cur?.id);
+  const n = v[Math.min(v.length - 1, Math.max(0, i + k))];
+  if (n) location.hash = hashOf(n.id);
+}
+function wireNav() {
+  const p = document.getElementById('prev'), n = document.getElementById('next');
+  if (p) p.onclick = () => step(-1);
+  if (n) n.onclick = () => step(1);
+}
+
+// ---------- wiring
+function refresh() { state.shown = 300; renderList(); }
+document.querySelectorAll('[data-layer]').forEach(b => b.addEventListener('click', () => { state.layer = b.dataset.layer; store.set('layer', state.layer); syncControls(); refresh(); }));
+fc.addEventListener('change', () => { state.cond = fc.value; store.set('cond', state.cond); refresh(); });
+document.getElementById('f-label').addEventListener('change', e => { state.label = e.target.value; store.set('label', state.label); refresh(); });
+document.getElementById('f-sort').addEventListener('change', e => { state.sort = e.target.value; store.set('sort', state.sort); refresh(); });
+document.getElementById('f-q').addEventListener('input', e => { state.q = e.target.value; refresh(); });
+document.getElementById('f-blind').addEventListener('change', e => { state.blind = e.target.checked; store.set('blind', state.blind); syncControls(); refresh(); renderMain(); });
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'j') { step(1); e.preventDefault(); }
+  if (e.key === 'k') { step(-1); e.preventDefault(); }
+});
+function route() {
+  const u = byHash[location.hash.slice(1)];
+  state.cur = u || state.cur || (state.list && state.list[0]) || units[0];
+  renderList();
+  renderMain();
+  const a = document.querySelector('#list a[aria-current="true"]');
+  if (a) a.scrollIntoView({ block: 'nearest' });
+}
+window.addEventListener('hashchange', route);
+syncControls();
+renderList();
+route();
+</script>
