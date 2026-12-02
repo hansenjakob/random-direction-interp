@@ -26,13 +26,8 @@ runs/
 # Static explorer export (published separately)
 site/
 
-# Scratch copies of the writeup
-writeup.diff
-writeup.diff.md
-writeup.updated.md
-
 # Working notes (kept locally)
 PLAN.md
 notes.md
-writeup.md
 reference/*_full.json
+scripts/sync_post.py
