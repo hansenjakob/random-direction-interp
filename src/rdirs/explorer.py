@@ -213,7 +213,11 @@ def render(out: Path):
     js = (out / "index.json").read_text().replace("</", "<\\/").replace("�", "\\ufffd")
     page = TEMPLATE.read_text()
     assert page.count("__INDEX__") == 1
-    (out / "index.html").write_text(page.replace("__INDEX__", js))
+    page = page.replace("__INDEX__", js)
+    # A full document with a charset, so any static server shows the text as UTF-8.
+    cut = page.index("</style>") + len("</style>")  # title, metas, fonts and styles go in <head>
+    head, body = SKELETON.split("</head>")
+    (out / "index.html").write_text(head + page[:cut] + "\n</head>" + body + page[cut:].lstrip() + "\n</body>\n</html>\n")
 
 
 SKELETON = """<!doctype html>
@@ -235,10 +239,7 @@ def export_site(out: Path, site: Path):
 
     render(out)
     site.mkdir(parents=True, exist_ok=True)
-    page = (out / "index.html").read_text()
-    cut = page.index("</style>") + len("</style>")  # title, metas, fonts and styles go in <head>
-    head, body = SKELETON.split("</head>")
-    (site / "index.html").write_text(head + page[:cut] + "\n</head>" + body + page[cut:].lstrip() + "\n</body>\n</html>\n")
+    shutil.copy(out / "index.html", site / "index.html")
     if (site / "data").exists():
         shutil.rmtree(site / "data")
     shutil.copytree(out / "data", site / "data")
